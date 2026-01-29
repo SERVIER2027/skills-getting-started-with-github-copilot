@@ -10,8 +10,13 @@ document.addEventListener("DOMContentLoaded", () => {
       const response = await fetch("/activities");
       const activities = await response.json();
 
-      // Clear loading message
+      // Clear loading message and existing content
       activitiesList.innerHTML = "";
+      
+      // Clear dropdown options (except the first default option)
+      while (activitySelect.options.length > 1) {
+        activitySelect.remove(1);
+      }
 
       // Populate activities list
       Object.entries(activities).forEach(([name, details]) => {
@@ -20,31 +25,64 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const spotsLeft = details.max_participants - details.participants.length;
 
-        // Create participants list HTML
-        let participantsHTML = '';
-        if (details.participants.length > 0) {
-          participantsHTML = `
-            <div class="participants-section">
-              <p><strong>Participants:</strong></p>
-              <ul class="participants-list">
-                ${details.participants.map(email => `
-                  <li>
-                    <span>${email}</span>
-                    <button class="cancel-btn" data-activity="${name}" data-email="${email}">Cancel Registration</button>
-                  </li>
-                `).join('')}
-              </ul>
-            </div>
-          `;
-        }
+        // Create basic activity info
+        const activityTitle = document.createElement("h4");
+        activityTitle.textContent = name;
+        
+        const activityDesc = document.createElement("p");
+        activityDesc.textContent = details.description;
+        
+        const activitySchedule = document.createElement("p");
+        const scheduleLabel = document.createElement("strong");
+        scheduleLabel.textContent = "Schedule:";
+        activitySchedule.appendChild(scheduleLabel);
+        activitySchedule.appendChild(document.createTextNode(" " + details.schedule));
+        
+        const activityAvail = document.createElement("p");
+        const availLabel = document.createElement("strong");
+        availLabel.textContent = "Availability:";
+        activityAvail.appendChild(availLabel);
+        activityAvail.appendChild(document.createTextNode(" " + spotsLeft + " spots left"));
+        
+        activityCard.appendChild(activityTitle);
+        activityCard.appendChild(activityDesc);
+        activityCard.appendChild(activitySchedule);
+        activityCard.appendChild(activityAvail);
 
-        activityCard.innerHTML = `
-          <h4>${name}</h4>
-          <p>${details.description}</p>
-          <p><strong>Schedule:</strong> ${details.schedule}</p>
-          <p><strong>Availability:</strong> ${spotsLeft} spots left</p>
-          ${participantsHTML}
-        `;
+        // Create participants section if there are participants
+        if (details.participants.length > 0) {
+          const participantsSection = document.createElement("div");
+          participantsSection.className = "participants-section";
+          
+          const participantsLabel = document.createElement("p");
+          const participantsStrong = document.createElement("strong");
+          participantsStrong.textContent = "Participants:";
+          participantsLabel.appendChild(participantsStrong);
+          participantsSection.appendChild(participantsLabel);
+          
+          const participantsList = document.createElement("ul");
+          participantsList.className = "participants-list";
+          
+          details.participants.forEach(email => {
+            const listItem = document.createElement("li");
+            
+            const emailSpan = document.createElement("span");
+            emailSpan.textContent = email;
+            
+            const cancelBtn = document.createElement("button");
+            cancelBtn.className = "cancel-btn";
+            cancelBtn.textContent = "Cancel Registration";
+            cancelBtn.setAttribute("data-activity", name);
+            cancelBtn.setAttribute("data-email", email);
+            
+            listItem.appendChild(emailSpan);
+            listItem.appendChild(cancelBtn);
+            participantsList.appendChild(listItem);
+          });
+          
+          participantsSection.appendChild(participantsList);
+          activityCard.appendChild(participantsSection);
+        }
 
         activitiesList.appendChild(activityCard);
 
